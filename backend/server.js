@@ -8,15 +8,28 @@ const fs = require('fs');
 const db = require('./db');
 
 const app = express();
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'https://security-sandbox.vercel.app',
+  /^http:\/\/localhost:\d+$/,
+  /^https:\/\/.*\.vercel\.app$/
+];
+if (process.env.FRONTEND_URL) {
+  allowedOrigins.push(process.env.FRONTEND_URL);
+}
+
 app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    /^http:\/\/localhost:\d+$/
-  ],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json());
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
+  next(err);
+});
 
 const PORT = process.env.PORT || 3000;
 

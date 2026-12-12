@@ -142,10 +142,12 @@
                 body: JSON.stringify({ email, password })
             });
 
-            const data = await response.json();
+            const rawText = await response.text();
+            let data = {};
+            try { data = rawText ? JSON.parse(rawText) : {}; } catch {}
 
             if (!response.ok) {
-                showMessage(data.error || 'Login failed', 'error');
+                showMessage(data.error || `Login failed (${response.status})`, 'error');
                 return;
             }
 
@@ -181,10 +183,12 @@
                 body: JSON.stringify({ name, email, password })
             });
 
-            const data = await response.json();
+            const rawText = await response.text();
+            let data = {};
+            try { data = rawText ? JSON.parse(rawText) : {}; } catch {}
 
             if (!response.ok) {
-                showMessage(data.error || 'Registration failed', 'error');
+                showMessage(data.error || `Registration failed (${response.status})`, 'error');
                 return;
             }
 
