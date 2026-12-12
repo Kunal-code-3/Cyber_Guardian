@@ -38,7 +38,9 @@ app.use('/.env', (req, res) => res.status(403).json({ error: 'Forbidden' }));
 // User Registration
 app.post('/api/register', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email, and password are required.' });
     }
@@ -54,6 +56,9 @@ app.post('/api/register', async (req, res) => {
       user: { id: userId, name, email }
     });
   } catch (err) {
+    if (err.code === 11000 || err.code === 'DUPLICATE_EMAIL' || String(err.message).includes('UNIQUE constraint failed')) {
+      return res.status(400).json({ error: 'An account with this email already exists.' });
+    }
     console.error('Registration error:', err);
     res.status(500).json({ error: 'Server error during registration.' });
   }
@@ -62,7 +67,8 @@ app.post('/api/register', async (req, res) => {
 // User Login
 app.post('/api/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
@@ -285,6 +291,7 @@ app.get('/api/status', (req, res) => {
   const fastapiUrl = process.env.FASTAPI_URL || 'http://localhost:8501';
   res.json({
     status: 'ok',
+    database: db.getDbStatus(),
     providers: {
       gemini: googleKey ? 'configured' : 'not configured',
       openai: openaiKey ? 'configured' : 'not configured',

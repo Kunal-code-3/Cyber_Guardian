@@ -301,8 +301,7 @@ function startTimer() {
     const timerEl = document.getElementById('quiz-timer');
     timeLeft = 300;
 
-    timerInterval = setInterval(async () => {
-        const res = await fetch('/api/status');
+    timerInterval = setInterval(() => {
         const mins = Math.floor(timeLeft / 60);
         const secs = timeLeft % 60;
         display.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
