@@ -5,7 +5,6 @@ const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
-const db = require('./db');
 
 const app = express();
 const allowedOrigins = [
@@ -43,68 +42,6 @@ app.use('/api/', limiter);
 
 // Block .env from being served
 app.use('/.env', (req, res) => res.status(403).json({ error: 'Forbidden' }));
-
-// ========================
-// DATABASE AUTHENTICATION ENDPOINTS
-// ========================
-
-// User Registration
-app.post('/api/register', async (req, res) => {
-  try {
-    const name = String(req.body?.name || '').trim();
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: 'Name, email, and password are required.' });
-    }
-
-    const existingUser = await db.getUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({ error: 'An account with this email already exists.' });
-    }
-
-    const userId = await db.createUser(name, email, password);
-    res.status(201).json({
-      message: 'Account created successfully!',
-      user: { id: userId, name, email }
-    });
-  } catch (err) {
-    if (err.code === 11000 || err.code === 'DUPLICATE_EMAIL' || String(err.message).includes('UNIQUE constraint failed')) {
-      return res.status(400).json({ error: 'An account with this email already exists.' });
-    }
-    console.error('Registration error:', err);
-    res.status(500).json({ error: 'Server error during registration.' });
-  }
-});
-
-// User Login
-app.post('/api/login', async (req, res) => {
-  try {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required.' });
-    }
-
-    const user = await db.getUserByEmail(email);
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    const isMatch = await db.comparePassword(password, user.password_hash);
-    if (!isMatch) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    res.json({
-      message: 'Login successful!',
-      user: { id: user.id, name: user.name, email: user.email }
-    });
-  } catch (err) {
-    console.error('Login error:', err);
-    res.status(500).json({ error: 'Server error during login.' });
-  }
-});
 
 // Explicit routes for email detection lab
 app.get(['/email-detection', '/email-detector', '/email-detection.html', '/email-detector.html'], (req, res) => {
@@ -304,7 +241,6 @@ app.get('/api/status', (req, res) => {
   const fastapiUrl = process.env.FASTAPI_URL || 'http://localhost:8501';
   res.json({
     status: 'ok',
-    database: db.getDbStatus(),
     providers: {
       gemini: googleKey ? 'configured' : 'not configured',
       openai: openaiKey ? 'configured' : 'not configured',
@@ -577,13 +513,7 @@ function generateMockQuestions(topic, difficulty, count) {
   return { questions: samples };
 }
 
-app.listen(PORT, async () => {
-  // Initialize database
-  try {
-    await db.initDb();
-  } catch (err) {
-    console.error('Failed to initialize database:', err.message);
-  }
+app.listen(PORT, () => {
 
   console.log(`\n🛡  Cyber Guardian server running on http://localhost:${PORT}`);
   console.log(`   AI Simulator: http://localhost:${PORT}/ai-simulator.html`);

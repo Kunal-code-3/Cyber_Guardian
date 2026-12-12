@@ -335,25 +335,14 @@ stopTimer();
 
 let message="";
 
-// Get logged-in user's first name if available
-let userName = '';
-try {
-    const userKey = 'securitySandboxUser';
-    const userStr = sessionStorage.getItem(userKey) || localStorage.getItem(userKey);
-    if (userStr) {
-        const user = JSON.parse(userStr);
-        if (user && user.name) userName = ' ' + user.name.split(' ')[0] + ',';
-    }
-} catch(e) {}
-
 if(score==quizData.length){
 
-message=`🏆 Excellent${userName}! You are a Cyber Security Master.`;
+message=`🏆 Excellent! You are a Cyber Security Master.`;
 
 }
 else if(score>=6){
 
-message=`🔥 Great Job${userName}! Your cybersecurity knowledge is impressive.`;
+message=`🔥 Great Job! Your cybersecurity knowledge is impressive.`;
 
 }
 else if(score>=4){
@@ -408,16 +397,7 @@ nextBtn.onclick=()=>{
 // ==========================
 
 function showCertificate() {
-    // Get user name
     let displayName = 'Cyber Learner';
-    try {
-        const userKey = 'securitySandboxUser';
-        const userStr = sessionStorage.getItem(userKey) || localStorage.getItem(userKey);
-        if (userStr) {
-            const user = JSON.parse(userStr);
-            if (user && user.name) displayName = user.name;
-        }
-    } catch(e) {}
 
     // Set certificate content
     document.getElementById('cert-name').textContent  = displayName;
